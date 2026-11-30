@@ -1,0 +1,39 @@
+
+name: AI Self-Healing DevOps CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    name: Python Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile Python Files
+        run: |
+          python -m py_compile app/app.py
+          python -m py_compile automation/self_healer.py
+          python -m py_compile automation/ai_analyzer.py
+
+      - name: Run Tests
+        run: |
+          python -m unittest discover -s tests -v
