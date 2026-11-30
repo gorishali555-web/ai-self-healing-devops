@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ai-failure-test-pod
+  namespace: self-healing-test
+  labels:
+    app: self-healing-test-app
+spec:
+  restartPolicy: Always
+  containers:
+    - name: failure-container
+      image: busybox:1.36
+      command: ["sh", "-c", "echo 'AI TEST: Application crashed intentionally'; exit 1"]

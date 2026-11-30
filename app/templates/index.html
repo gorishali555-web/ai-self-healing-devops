@@ -1,0 +1,520 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Self-Healing DevOps | Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">AI</div>
+            <div>
+                <h2>Self-Healing</h2>
+                <span>DEVOPS PLATFORM</span>
+            </div>
+        </div>
+
+        <nav>
+            <a href="#overview" class="nav-link active">▦ Dashboard</a>
+            <a href="#pods" class="nav-link">◈ Kubernetes Pods</a>
+            <a href="#incidents" class="nav-link">⚠ Incidents</a>
+            <a href="#ai-history" class="nav-link">✦ AI Analysis</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="online-dot"></span>
+            Monitoring Platform
+            <small>Local Environment</small>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">INFRASTRUCTURE MANAGEMENT</p>
+                <h1>System Dashboard</h1>
+                <p class="subtitle">
+                    Monitor Kubernetes health and infrastructure recovery.
+                </p>
+            </div>
+
+            <div class="connection">
+                <span id="connection-dot" class="connection-dot"></span>
+                <span id="connection-status">Connecting...</span>
+            </div>
+        </header>
+
+        <!-- SYSTEM OVERVIEW -->
+
+        <section id="overview" class="section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>System Overview</h2>
+                    <p>Live information from your Kubernetes cluster</p>
+                </div>
+
+                <span id="last-updated">Waiting for data...</span>
+            </div>
+
+            <div class="stats-grid">
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>Deployment Status</span>
+                        <span class="stat-icon">◉</span>
+                    </div>
+                    <h3 id="deployment-status">Loading</h3>
+                    <p>Application health</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>Ready Pods</span>
+                        <span class="stat-icon">◈</span>
+                    </div>
+                    <h3 id="ready-pods">-- / --</h3>
+                    <p>Desired replicas</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>Running Pods</span>
+                        <span class="stat-icon">▣</span>
+                    </div>
+                    <h3 id="running-pods">--</h3>
+                    <p>Currently running</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>Unhealthy Pods</span>
+                        <span class="stat-icon">⚠</span>
+                    </div>
+                    <h3 id="unhealthy-pods">--</h3>
+                    <p>Pods requiring attention</p>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- KUBERNETES PODS -->
+
+        <section id="pods" class="section panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Kubernetes Workloads</h2>
+                    <p>Live pod information</p>
+                </div>
+
+                <span class="live-label">LIVE MONITORING</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pod Name</th>
+                            <th>Status</th>
+                            <th>Readiness</th>
+                            <th>Restarts</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="pods-table">
+                        <tr>
+                            <td colspan="4">Loading Kubernetes pods...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- INFRASTRUCTURE INCIDENTS -->
+
+        <section id="incidents" class="section panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Infrastructure Incidents</h2>
+                    <p>Kubernetes warning events</p>
+                </div>
+
+                <span class="live-label">EVENT MONITORING</span>
+            </div>
+
+            <div id="incidents-list" class="incidents-list">
+                <p>Loading infrastructure events...</p>
+            </div>
+        </section>
+
+        <!-- AI ANALYSIS HISTORY -->
+
+        <section id="ai-history" class="section panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>AI Analysis History</h2>
+                    <p>AI-powered Kubernetes troubleshooting reports</p>
+                </div>
+
+                <span class="live-label">OLLAMA AI</span>
+            </div>
+
+            <div class="ai-history-summary">
+                <div>
+                    <span>Total AI Analyses</span>
+                    <h3 id="ai-total">0</h3>
+                </div>
+
+                <span id="ai-history-status">Waiting for reports...</span>
+            </div>
+
+            <div id="ai-history-list" class="ai-history-list">
+                <p>No AI analysis reports available yet.</p>
+            </div>
+        </section>
+
+        <footer>
+            <p>AI Self-Healing DevOps Platform</p>
+            <p>Automated Infrastructure Monitoring</p>
+        </footer>
+
+    </main>
+
+    <script>
+
+        const REFRESH_INTERVAL = 10000;
+
+        function setConnection(connected) {
+
+            const status = document.getElementById("connection-status");
+            const dot = document.getElementById("connection-dot");
+
+            status.textContent = connected
+                ? "Backend Connected"
+                : "Backend Disconnected";
+
+            dot.classList.toggle("connected", connected);
+        }
+
+        function updateText(id, value) {
+            document.getElementById(id).textContent = value;
+        }
+
+        // ==========================================
+        // SYSTEM OVERVIEW
+        // ==========================================
+
+        async function loadOverview() {
+
+            try {
+
+                const response = await fetch("/api/overview");
+
+                if (!response.ok) {
+                    throw new Error("Kubernetes overview unavailable");
+                }
+
+                const data = await response.json();
+
+                if (data.status !== "connected") {
+                    throw new Error(data.error || "Cluster unavailable");
+                }
+
+                setConnection(true);
+
+                updateText(
+                    "deployment-status",
+                    data.ready_replicas === data.desired_replicas
+                        ? "Healthy"
+                        : "Attention"
+                );
+
+                updateText(
+                    "ready-pods",
+                    `${data.ready_replicas} / ${data.desired_replicas}`
+                );
+
+                updateText("running-pods", data.running_pods);
+                updateText("unhealthy-pods", data.unhealthy_pods);
+
+                updateText(
+                    "last-updated",
+                    "Updated: " + new Date().toLocaleTimeString()
+                );
+
+            } catch (error) {
+
+                setConnection(false);
+
+                updateText("deployment-status", "Unavailable");
+                updateText("ready-pods", "-- / --");
+                updateText("running-pods", "--");
+                updateText("unhealthy-pods", "--");
+
+                console.error("Overview error:", error);
+            }
+        }
+
+        // ==========================================
+        // KUBERNETES PODS
+        // ==========================================
+
+        async function loadPods() {
+
+            const table = document.getElementById("pods-table");
+
+            try {
+
+                const response = await fetch("/api/pods");
+
+                if (!response.ok) {
+                    throw new Error("Unable to load pods");
+                }
+
+                const data = await response.json();
+
+                if (data.status !== "success") {
+                    throw new Error(data.error || "Pod data unavailable");
+                }
+
+                if (data.pods.length === 0) {
+                    table.textContent = "";
+                    const row = document.createElement("tr");
+                    const cell = document.createElement("td");
+                    cell.colSpan = 4;
+                    cell.textContent = "No pods found.";
+                    row.appendChild(cell);
+                    table.appendChild(row);
+                    return;
+                }
+
+                table.replaceChildren();
+
+                data.pods.forEach(pod => {
+
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        pod.name,
+                        pod.status || "Unknown",
+                        pod.ready ? "Ready" : "Not Ready",
+                        pod.restarts
+                    ];
+
+                    values.forEach((value, index) => {
+
+                        const cell = document.createElement("td");
+                        cell.textContent = value;
+
+                        if (index === 2) {
+                            cell.className = pod.ready
+                                ? "healthy-text"
+                                : "warning-text";
+                        }
+
+                        row.appendChild(cell);
+                    });
+
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+
+                table.textContent = "";
+
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 4;
+                cell.textContent = "Unable to load pod information.";
+
+                row.appendChild(cell);
+                table.appendChild(row);
+
+                console.error("Pod error:", error);
+            }
+        }
+
+        // ==========================================
+        // INFRASTRUCTURE INCIDENTS
+        // ==========================================
+
+        async function loadIncidents() {
+
+            const container =
+                document.getElementById("incidents-list");
+
+            try {
+
+                const response = await fetch("/api/incidents");
+
+                if (!response.ok) {
+                    throw new Error("Unable to load incidents");
+                }
+
+                const data = await response.json();
+
+                if (data.status !== "success") {
+                    throw new Error(data.error || "Incident data unavailable");
+                }
+
+                if (data.incidents.length === 0) {
+                    container.textContent =
+                        "No Kubernetes warning events found.";
+                    return;
+                }
+
+                container.replaceChildren();
+
+                data.incidents.forEach(incident => {
+
+                    const item = document.createElement("article");
+                    item.className = "incident-item";
+
+                    const heading = document.createElement("strong");
+                    heading.textContent = incident.reason || "Warning";
+
+                    const message = document.createElement("p");
+                    message.textContent = incident.message || "No details";
+
+                    const object = document.createElement("small");
+                    object.textContent =
+                        "Resource: " + (incident.object || "Unknown");
+
+                    item.append(heading, message, object);
+                    container.appendChild(item);
+                });
+
+            } catch (error) {
+
+                container.textContent =
+                    "Unable to load infrastructure events.";
+
+                console.error("Incident error:", error);
+            }
+        }
+
+        // ==========================================
+        // AI ANALYSIS HISTORY
+        // ==========================================
+
+        async function loadAIHistory() {
+
+            const container =
+                document.getElementById("ai-history-list");
+
+            try {
+
+                const response = await fetch("/api/ai-history");
+
+                if (!response.ok) {
+                    throw new Error("Unable to load AI history");
+                }
+
+                const data = await response.json();
+
+                if (data.status !== "success") {
+                    throw new Error(data.error || "AI history unavailable");
+                }
+
+                updateText("ai-total", data.total);
+
+                updateText(
+                    "ai-history-status",
+                    data.total > 0
+                        ? "Analysis reports available"
+                        : "Waiting for first AI analysis"
+                );
+
+                if (data.history.length === 0) {
+
+                    container.textContent =
+                        "No AI analysis reports available yet.";
+
+                    return;
+                }
+
+                container.replaceChildren();
+
+                data.history.forEach(report => {
+
+                    const card = document.createElement("article");
+                    card.className = "ai-history-card";
+
+                    const heading = document.createElement("h3");
+                    heading.textContent =
+                        report.pod_name || "Unknown Pod";
+
+                    const issue = document.createElement("p");
+                    issue.textContent =
+                        "Issue: " + (report.issue || "Not specified");
+
+                    const timestamp = document.createElement("small");
+
+                    timestamp.textContent = report.timestamp
+                        ? new Date(report.timestamp).toLocaleString()
+                        : "Time unavailable";
+
+                    const analysisHeading = document.createElement("h4");
+                    analysisHeading.textContent = "AI Analysis";
+
+                    const analysis = document.createElement("p");
+                    analysis.className = "ai-analysis-text";
+                    analysis.textContent =
+                        report.analysis || "No analysis available.";
+
+                    card.append(
+                        heading,
+                        issue,
+                        timestamp,
+                        analysisHeading,
+                        analysis
+                    );
+
+                    container.appendChild(card);
+                });
+
+            } catch (error) {
+
+                updateText("ai-history-status", "History unavailable");
+
+                container.textContent =
+                    "Unable to load AI analysis history.";
+
+                console.error("AI history error:", error);
+            }
+        }
+
+        // ==========================================
+        // REFRESH DASHBOARD
+        // ==========================================
+
+        async function refreshDashboard() {
+
+            await Promise.all([
+                loadOverview(),
+                loadPods(),
+                loadIncidents(),
+                loadAIHistory()
+            ]);
+        }
+
+        refreshDashboard();
+
+        setInterval(refreshDashboard, REFRESH_INTERVAL);
+
+    </script>
+
+</body>
+</html>

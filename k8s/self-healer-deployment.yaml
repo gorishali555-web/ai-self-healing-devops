@@ -1,0 +1,44 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: self-healer-engine
+  namespace: self-healing-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: self-healer-engine
+  template:
+    metadata:
+      labels:
+        app: self-healer-engine
+    spec:
+      serviceAccountName: self-healer-sa
+      containers:
+        - name: self-healer
+          image: gorishali/ai-self-healing-devops:v4
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -m
+            - automation.self_healer
+          ports:
+            - name: metrics
+              containerPort: 8000
+          env:
+            - name: AI_ENABLED
+              value: "false"
+            - name: K8S_NAMESPACE
+              value: "self-healing-test"
+            - name: K8S_DEPLOYMENT
+              value: "self-healing-test-app"
+            - name: K8S_APP_LABEL
+              value: "app=self-healing-test-app"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
