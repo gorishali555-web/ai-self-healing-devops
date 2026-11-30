@@ -44,8 +44,13 @@ class TestRecoveryLimit(unittest.TestCase):
 
     def test_maximum_three_recovery_attempts(self):
 
+        # Use a fixed clock so the test does not depend on
+        # the actual system uptime in GitHub Actions.
+        fixed_time = healer.RECOVERY_COOLDOWN + 1000
+
         with patch.object(healer, "v1", self.mock_api), \
-             patch.object(healer, "verify_recovery", return_value=True):
+             patch.object(healer, "verify_recovery", return_value=True), \
+             patch.object(healer.time, "monotonic", return_value=fixed_time):
 
             # First three attempts should be allowed
             for attempt in range(3):
@@ -87,4 +92,3 @@ class TestRecoveryLimit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
