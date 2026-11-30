@@ -34,7 +34,10 @@ def connect_kubernetes():
     return client.CoreV1Api(), client.AppsV1Api()
 
 
-v1, apps_v1 = connect_kubernetes()
+# Kubernetes clients are initialized inside main(), not during import.
+# This allows unit tests and CI runners to import this module without a cluster.
+v1 = None
+apps_v1 = None
 
 
 # ==========================================
@@ -422,7 +425,11 @@ def recover_pod(pod, healthy_count, desired_replicas):
 
 def main():
 
-    global pod_restart_counts
+    global pod_restart_counts, v1, apps_v1
+
+    # Connect only when the engine actually starts.
+    # Importing this module for tests/CI must not require Kubernetes access.
+    v1, apps_v1 = connect_kubernetes()
 
     start_http_server(8000, addr="0.0.0.0")
 
