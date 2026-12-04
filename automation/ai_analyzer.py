@@ -3,12 +3,22 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-
 MODEL_NAME = "llama3.2:3b"
+
+OLLAMA_HOST = os.getenv(
+    "OLLAMA_HOST",
+    "http://localhost:11434"
+)
 
 AI_ENABLED = os.getenv("AI_ENABLED", "true").lower() in (
     "true", "1", "yes"
 )
+
+# Maximum time to wait for Ollama's response.
+OLLAMA_TIMEOUT = 120.0
+
+# Avoid sending excessively large logs to the AI model.
+MAX_LOG_LENGTH = 12000
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 HISTORY_FILE = PROJECT_ROOT / "data" / "ai_history.json"
@@ -59,13 +69,29 @@ def analyze_issue(pod_name, issue, logs):
         print("AI analysis is disabled in this environment.")
         return None
 
-    print("\nConnecting to local AI...")
+    print(f"\nConnecting to Ollama AI at {OLLAMA_HOST}...")
+    print(f"Model: {MODEL_NAME}")
+    print(f"Request timeout: {OLLAMA_TIMEOUT} seconds")
 
     try:
         import ollama
 
-        response = ollama.chat(
+        client = ollama.Client(
+            host=OLLAMA_HOST,
+            timeout=OLLAMA_TIMEOUT
+        )
+
+        logs = str(logs or "")
+
+        if len(logs) > MAX_LOG_LENGTH:
+            logs = logs[-MAX_LOG_LENGTH:]
+            print("Application logs truncated to the latest entries.")
+
+        print("Sending request to Ollama...")
+
+        response = client.chat(
             model=MODEL_NAME,
+            stream=False,
             messages=[
                 {
                     "role": "system",
@@ -96,7 +122,7 @@ def analyze_issue(pod_name, issue, logs):
 
         analysis = response["message"]["content"]
 
-        if not analysis:
+        if not analysis or not analysis.strip():
             raise ValueError("Ollama returned an empty response.")
 
         print("\n========== AI ANALYSIS REPORT ==========")
@@ -108,5 +134,5 @@ def analyze_issue(pod_name, issue, logs):
         return analysis
 
     except Exception as error:
-        print("AI analysis unavailable:", error)
+        print("AI analysis unavailable:", repr(error))
         return None
